@@ -4,17 +4,165 @@ import { CURSOR_TYPE } from "@excalidraw/common";
 import { getElementAbsoluteCoords } from "@excalidraw/element";
 
 import { Excalidraw } from "../index";
+import {
+  cleanAppStateForExport,
+  clearAppStateForDatabase,
+  clearAppStateForLocalStorage,
+  getDefaultAppState,
+} from "../appState";
 import { getLinkHandleFromCoords } from "../components/hyperlink/helpers";
+import { restoreAppState } from "../data/restore";
 
 import { API } from "./helpers/api";
 import { Pointer } from "./helpers/ui";
-import { act, GlobalTestState, render, waitFor } from "./test-utils";
+import { act, fireEvent, GlobalTestState, render, waitFor } from "./test-utils";
 
 import type { Collaborator, ExcalidrawProps, SocketId } from "../types";
 
 describe("laser tool interactions", () => {
   const h = window.h;
   const mouse = new Pointer("mouse");
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("stores only the laser mode preference in browser app state", () => {
+    expect(getDefaultAppState().laserPointerMode).toBe("temporary");
+    expect(
+      clearAppStateForLocalStorage({ laserPointerMode: "persistent" }),
+    ).toEqual({ laserPointerMode: "persistent" });
+    expect(cleanAppStateForExport({ laserPointerMode: "persistent" })).toEqual(
+      {},
+    );
+    expect(
+      clearAppStateForDatabase({ laserPointerMode: "persistent" }),
+    ).toEqual({});
+    expect(
+      restoreAppState({}, { laserPointerMode: "persistent" }).laserPointerMode,
+    ).toBe("persistent");
+    expect(
+      restoreAppState({}, { laserPointerMode: "invalid" as any })
+        .laserPointerMode,
+    ).toBe("temporary");
+  });
+
+  it("keeps persistent strokes until one clear action removes them", async () => {
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    await render(<Excalidraw />);
+
+    act(() => {
+      h.app.setActiveTool({ type: "laser" });
+      h.app.setState({ laserPointerMode: "persistent" });
+    });
+
+    mouse.reset();
+    mouse.downAt(20, 20);
+    mouse.moveTo(40, 40);
+    mouse.moveTo(60, 30);
+    mouse.upAt(60, 30);
+
+    const trail = h.app.laserTrails.persistentTrail;
+    const firstPath =
+      document.querySelector<SVGPathElement>(".SVGLayer svg path")!;
+    const firstPathData = firstPath.getAttribute("d")!;
+    expect(firstPathData).not.toBe("");
+    expect(trail.hasTrails).toBe(true);
+    expect(trail.isAnimating).toBe(false);
+
+    mouse.downAt(100, 100);
+    mouse.moveTo(120, 130);
+    mouse.upAt(120, 130);
+    expect(firstPath.getAttribute("d")).toContain(firstPathData);
+    const beforeViewportUpdate = firstPath.getAttribute("d");
+
+    now = 5000;
+    act(() => {
+      h.app.setState({ scrollX: h.state.scrollX + 50 });
+    });
+    await waitFor(() =>
+      expect(firstPath.getAttribute("d")).not.toBe(beforeViewportUpdate),
+    );
+    expect(trail.hasTrails).toBe(true);
+    expect(trail.isAnimating).toBe(false);
+
+    fireEvent.click(
+      GlobalTestState.renderResult.getByTestId("laser-clear-annotations"),
+    );
+    expect(trail.hasTrails).toBe(false);
+    expect(document.querySelector(".SVGLayer svg path")).toBe(null);
+  });
+
+  it("clears an in-progress persistent stroke safely", async () => {
+    await render(<Excalidraw />);
+    act(() => {
+      h.app.setActiveTool({ type: "laser" });
+      h.app.setState({ laserPointerMode: "persistent" });
+    });
+
+    mouse.reset();
+    mouse.downAt(20, 20);
+    expect(h.app.laserTrails.persistentTrail.hasCurrentTrail).toBe(true);
+
+    fireEvent.click(
+      GlobalTestState.renderResult.getByTestId("laser-clear-annotations"),
+    );
+    expect(h.app.laserTrails.persistentTrail.hasTrails).toBe(false);
+
+    mouse.upAt(20, 20);
+    expect(h.app.laserTrails.persistentTrail.hasTrails).toBe(false);
+  });
+
+  it("keeps temporary laser decay as the default", async () => {
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    await render(<Excalidraw />);
+
+    act(() => {
+      h.app.setActiveTool({ type: "laser" });
+    });
+    expect(h.state.laserPointerMode).toBe("temporary");
+
+    mouse.reset();
+    mouse.downAt(20, 20);
+    mouse.moveTo(50, 50);
+    mouse.upAt(50, 50);
+    expect(h.app.laserTrails.localTrail.hasTrails).toBe(true);
+    expect(h.app.laserTrails.persistentTrail.hasTrails).toBe(false);
+
+    now = 2000;
+    await waitFor(() =>
+      expect(h.app.laserTrails.localTrail.hasTrails).toBe(false),
+    );
+  });
+
+  it("shows the mode control on desktop", async () => {
+    await render(<Excalidraw />);
+    act(() => {
+      h.app.setActiveTool({ type: "laser" });
+    });
+
+    const persistentButton = GlobalTestState.renderResult.getByTestId(
+      "laser-mode-persistent",
+    );
+    fireEvent.click(persistentButton);
+    expect(h.state.laserPointerMode).toBe("persistent");
+    expect(persistentButton).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("shows the mode control in the phone toolbar", async () => {
+    await render(<Excalidraw UIOptions={{ getFormFactor: () => "phone" }} />);
+    fireEvent.resize(window);
+    await waitFor(() => expect(h.app.editorInterface.formFactor).toBe("phone"));
+
+    act(() => {
+      h.app.setActiveTool({ type: "laser" });
+    });
+    expect(
+      GlobalTestState.renderResult.getByTestId("laser-mode-persistent"),
+    ).not.toBe(null);
+  });
 
   it("opens links while using the laser tool", async () => {
     const onLinkOpenSpy = vi.fn();

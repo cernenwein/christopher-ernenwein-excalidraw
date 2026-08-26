@@ -53,7 +53,7 @@ import { HelpDialog } from "./HelpDialog";
 import { ImageExportDialog } from "./ImageExportDialog";
 import { Island } from "./Island";
 import { JSONExportDialog } from "./JSONExportDialog";
-import { LaserPointerButton } from "./LaserPointerButton";
+import { LaserPointerButton, LaserPointerOptions } from "./LaserPointerButton";
 import { Toast } from "./Toast";
 import { Toolbar } from "./Toolbar";
 import {
@@ -385,6 +385,9 @@ const LayerUI = ({
                               isMobile
                             />
                           </Island>
+                        )}
+                        {appState.activeTool.type === TOOL_TYPE.laser && (
+                          <LaserPointerOptions app={app} />
                         )}
                       </Stack.Row>
                     </Stack.Col>

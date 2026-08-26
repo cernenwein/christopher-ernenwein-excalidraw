@@ -4119,6 +4119,7 @@ class App extends React.Component<AppProps, AppState> {
       prevState.scrollX !== this.state.scrollX ||
       prevState.scrollY !== this.state.scrollY
     ) {
+      this.laserTrails.updateViewport();
       this.props?.onScrollChange?.(
         this.state.scrollX,
         this.state.scrollY,

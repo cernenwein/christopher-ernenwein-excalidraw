@@ -341,6 +341,12 @@
     "mermaidToExcalidraw": "Mermaid to Excalidraw",
     "convertElementType": "Toggle shape type"
   },
+  "laserPointer": {
+    "mode": "Laser mode",
+    "temporary": "Temporary",
+    "persistent": "Persistent",
+    "clearAnnotations": "Clear annotations"
+  },
   "bucketfill": {
     "noRegion": "Couldn't find an enclosed region to fill here.",
     "tooComplex": "This region is too complex to fill."

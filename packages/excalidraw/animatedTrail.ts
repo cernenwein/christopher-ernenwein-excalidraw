@@ -25,6 +25,7 @@ export interface AnimatedTrailOptions {
   fill: (trail: AnimatedTrail) => string;
   stroke?: (trail: AnimatedTrail) => string;
   animateTrail?: boolean;
+  animation?: "continuous" | "onDemand";
 }
 
 export class AnimatedTrail implements Trail {
@@ -62,6 +63,14 @@ export class AnimatedTrail implements Trail {
     return !!this.currentTrail;
   }
 
+  get hasTrails() {
+    return this.hasCurrentTrail || this.pastTrails.length > 0;
+  }
+
+  get isAnimating() {
+    return AnimationController.running(this.key);
+  }
+
   hasLastPoint(x: number, y: number) {
     if (this.currentTrail) {
       const len = this.currentTrail.originalPoints.length;
@@ -95,11 +104,13 @@ export class AnimatedTrail implements Trail {
     if (!AnimationController.running(this.key)) {
       AnimationController.start(this.key, () => {
         const needsNext = this.onFrame();
-        if (needsNext) {
+        if (needsNext && this.options.animation !== "onDemand") {
           return { keep: true };
         }
 
-        this.cleanup();
+        if (!needsNext) {
+          this.cleanup();
+        }
 
         return null;
       });
@@ -144,6 +155,12 @@ export class AnimatedTrail implements Trail {
     this.pastTrails = [];
     this.currentTrail = undefined;
     this.update();
+  }
+
+  requestRender() {
+    if (this.hasTrails) {
+      this.update();
+    }
   }
 
   private update() {

@@ -1195,6 +1195,10 @@ export const restoreAppState = (
 
   return {
     ...nextAppState,
+    laserPointerMode:
+      nextAppState.laserPointerMode === "persistent"
+        ? "persistent"
+        : "temporary",
     cursorButton: localAppState?.cursorButton || "up",
     // reset on fresh restore so as to hide the UI button if penMode not active
     penDetected:

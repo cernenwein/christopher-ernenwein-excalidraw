@@ -11,12 +11,19 @@ import type { SocketId } from "./types";
 
 export class LaserTrails implements Trail {
   public localTrail: AnimatedTrail;
+  public persistentTrail: AnimatedTrail;
+  private activeLocalTrail?: AnimatedTrail;
   private collabTrails = new Map<SocketId, AnimatedTrail>();
   private container?: SVGSVGElement;
 
   constructor(private app: App) {
     this.localTrail = new AnimatedTrail(app, {
       ...this.getTrailOptions(),
+      fill: () => DEFAULT_LASER_COLOR,
+    });
+    this.persistentTrail = new AnimatedTrail(app, {
+      ...this.getPersistentTrailOptions(),
+      animation: "onDemand",
       fill: () => DEFAULT_LASER_COLOR,
     });
   }
@@ -42,25 +49,52 @@ export class LaserTrails implements Trail {
     } as Partial<LaserPointerOptions>;
   }
 
+  private getPersistentTrailOptions() {
+    return {
+      simplify: 0,
+      streamline: 0.4,
+      sizeMapping: () => 1,
+    } as Partial<LaserPointerOptions>;
+  }
+
   startPath(x: number, y: number): void {
-    this.localTrail.startPath(x, y);
+    this.activeLocalTrail =
+      this.app.state.laserPointerMode === "persistent"
+        ? this.persistentTrail
+        : this.localTrail;
+    this.activeLocalTrail.startPath(x, y);
   }
 
   addPointToPath(x: number, y: number): void {
-    this.localTrail.addPointToPath(x, y);
+    this.activeLocalTrail?.addPointToPath(x, y);
   }
 
   endPath(): void {
-    this.localTrail.endPath();
+    this.activeLocalTrail?.endPath();
+    this.activeLocalTrail = undefined;
+  }
+
+  clearPersistentTrails() {
+    this.persistentTrail.clearTrails();
+    if (this.activeLocalTrail === this.persistentTrail) {
+      this.activeLocalTrail = undefined;
+    }
+  }
+
+  updateViewport() {
+    this.persistentTrail.requestRender();
   }
 
   start(container: SVGSVGElement) {
     this.container = container;
     this.localTrail.start(container);
+    this.persistentTrail.start(container);
   }
 
   stop() {
     this.localTrail.stop();
+    this.persistentTrail.stop();
+    this.activeLocalTrail = undefined;
     this.stopCollabTrails();
     this.container = undefined;
   }

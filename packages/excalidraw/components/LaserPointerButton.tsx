@@ -1,7 +1,14 @@
 import clsx from "clsx";
 
+import { t } from "../i18n";
+
+import { Button } from "./Button";
 import { IconButton } from "./IconButton";
+import { Island } from "./Island";
+import Stack from "./Stack";
 import { laserPointerToolIcon } from "./icons";
+
+import type { AppClassProperties } from "../types";
 
 type LaserPointerButtonProps = {
   title?: string;
@@ -25,5 +32,50 @@ export const LaserPointerButton = (props: LaserPointerButtonProps) => {
       data-testid="toolbar-LaserPointer"
       onSelect={() => props.onChange?.()}
     />
+  );
+};
+
+export const LaserPointerOptions = ({
+  app,
+  isMobile = false,
+}: {
+  app: AppClassProperties;
+  isMobile?: boolean;
+}) => {
+  const persistent = app.state.laserPointerMode === "persistent";
+
+  return (
+    <Island
+      padding={1}
+      className={clsx("laser-pointer-options", {
+        "laser-pointer-options--mobile": isMobile,
+      })}
+    >
+      <Stack.Row gap={0.5} align="center">
+        <span>{t("laserPointer.mode")}</span>
+        <Button
+          data-testid="laser-mode-temporary"
+          selected={!persistent}
+          aria-pressed={!persistent}
+          onSelect={() => app.setAppState({ laserPointerMode: "temporary" })}
+        >
+          {t("laserPointer.temporary")}
+        </Button>
+        <Button
+          data-testid="laser-mode-persistent"
+          selected={persistent}
+          aria-pressed={persistent}
+          onSelect={() => app.setAppState({ laserPointerMode: "persistent" })}
+        >
+          {t("laserPointer.persistent")}
+        </Button>
+        <Button
+          data-testid="laser-clear-annotations"
+          onSelect={() => app.laserTrails.clearPersistentTrails()}
+        >
+          {t("laserPointer.clearAnnotations")}
+        </Button>
+      </Stack.Row>
+    </Island>
   );
 };
