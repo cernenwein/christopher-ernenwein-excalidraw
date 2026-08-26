@@ -505,6 +505,38 @@ describe("toggling `interaction` at runtime", () => {
     });
   });
 
+  it("pans and zooms over the frame-name input", async () => {
+    mockBoundingClientRect();
+    await render(<Excalidraw autoFocus={true} handleKeyboardGlobally={true} />);
+    await waitFor(() => expect(h.state.width).toBe(200));
+
+    const frame = API.createElement({
+      type: "frame",
+      x: 20,
+      y: 30,
+      width: 80,
+      height: 50,
+    });
+    API.setElements([frame]);
+    API.updateElement(frame, { name: "Frame" });
+    act(() => h.setState({ editingFrame: frame.id }));
+
+    const frameNameInput = await waitFor(() => {
+      const input = document.querySelector(".frame-name input");
+      expect(input).not.toBe(null);
+      return input as HTMLInputElement;
+    });
+
+    const initialScroll = [h.state.scrollX, h.state.scrollY];
+    fireEvent.wheel(frameNameInput, { deltaX: 30, deltaY: 40 });
+    expect(h.state.scrollX).toBeLessThan(initialScroll[0]);
+    expect(h.state.scrollY).toBeLessThan(initialScroll[1]);
+
+    const initialZoom = h.state.zoom.value;
+    fireEvent.wheel(frameNameInput, { ctrlKey: true, deltaY: -100 });
+    expect(h.state.zoom.value).toBeGreaterThan(initialZoom);
+  });
+
   it("commits and closes frame-name editing when interaction is disabled", async () => {
     mockBoundingClientRect();
     await render(<Excalidraw autoFocus={true} handleKeyboardGlobally={true} />);
