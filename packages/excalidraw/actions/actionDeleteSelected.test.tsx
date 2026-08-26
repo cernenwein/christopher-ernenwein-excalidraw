@@ -2,11 +2,85 @@ import React from "react";
 
 import { Excalidraw } from "../index";
 import { API } from "../tests/helpers/api";
-import { act, assertElements, render } from "../tests/test-utils";
+import {
+  act,
+  assertElements,
+  fireEvent,
+  render,
+  screen,
+} from "../tests/test-utils";
 
-import { actionDeleteSelected } from "./actionDeleteSelected";
+import { actionDeleteSelected as deleteSelectedAction } from "./actionDeleteSelected";
 
 const { h } = window;
+
+const actionDeleteSelected = {
+  ...deleteSelectedAction,
+  perform: (...args: Parameters<typeof deleteSelectedAction.perform>) =>
+    deleteSelectedAction.perform(
+      args[0],
+      args[1],
+      { confirmed: true },
+      args[3],
+    ),
+};
+
+describe("confirming larger deletions", () => {
+  beforeEach(async () => {
+    await render(<Excalidraw />);
+  });
+
+  it("deletes one simple element immediately", () => {
+    const rectangle = API.createElement({ type: "rectangle" });
+    API.setElements([rectangle]);
+    API.setSelectedElements([rectangle]);
+
+    act(() => {
+      h.app.actionManager.executeAction(deleteSelectedAction);
+    });
+
+    expect(h.elements[0].isDeleted).toBe(true);
+    expect(screen.queryByText("Delete selected elements?")).toBeNull();
+  });
+
+  it("cancels or confirms deleting multiple elements", () => {
+    const rectangles = [
+      API.createElement({ type: "rectangle" }),
+      API.createElement({ type: "rectangle" }),
+    ];
+    API.setElements(rectangles);
+    API.setSelectedElements(rectangles);
+
+    act(() => {
+      h.app.actionManager.executeAction(deleteSelectedAction);
+    });
+    expect(h.elements.every((element) => !element.isDeleted)).toBe(true);
+
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(h.elements.every((element) => !element.isDeleted)).toBe(true);
+    expect(Object.keys(h.state.selectedElementIds)).toHaveLength(2);
+
+    act(() => {
+      h.app.actionManager.executeAction(deleteSelectedAction);
+    });
+    fireEvent.click(screen.getByText("Confirm"));
+    expect(h.elements.every((element) => element.isDeleted)).toBe(true);
+  });
+
+  it("confirms deleting a frame", () => {
+    const frame = API.createElement({ type: "frame" });
+    API.setElements([frame]);
+    API.setSelectedElements([frame]);
+
+    act(() => {
+      h.app.actionManager.executeAction(deleteSelectedAction);
+    });
+    expect(h.elements[0].isDeleted).toBe(false);
+
+    fireEvent.click(screen.getByText("Confirm"));
+    expect(h.elements[0].isDeleted).toBe(true);
+  });
+});
 
 describe("deleting selected elements when frame selected should keep children + select them", () => {
   beforeEach(async () => {

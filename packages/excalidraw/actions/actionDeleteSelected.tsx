@@ -25,6 +25,7 @@ import { CaptureUpdateAction } from "@excalidraw/element";
 
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 
+import { activeConfirmDialogAtom, editorJotaiStore } from "../editor-jotai";
 import { t } from "../i18n";
 import { getSelectedElements, isSomeElementSelected } from "../scene";
 import { TrashIcon } from "../components/icons";
@@ -205,7 +206,9 @@ const handleGroupEditingState = (
   return appState;
 };
 
-export const actionDeleteSelected = register({
+export const actionDeleteSelected = register<{
+  confirmed?: boolean;
+} | null>({
   name: "deleteSelectedElements",
   label: "labels.delete",
   icon: TrashIcon,
@@ -270,6 +273,19 @@ export const actionDeleteSelected = register({
         },
         captureUpdate: CaptureUpdateAction.IMMEDIATELY,
       };
+    }
+
+    const selectedElements = getSelectedElements(
+      getNonDeletedElements(elements),
+      appState,
+    );
+    if (
+      !formData?.confirmed &&
+      (selectedElements.length > 1 ||
+        selectedElements.some((element) => isFrameLikeElement(element)))
+    ) {
+      editorJotaiStore.set(activeConfirmDialogAtom, "deleteSelection");
+      return false;
     }
 
     let { elements: nextElements, appState: nextAppState } =
