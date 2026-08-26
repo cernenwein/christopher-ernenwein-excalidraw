@@ -527,14 +527,14 @@ describe("toggling `interaction` at runtime", () => {
       return input as HTMLInputElement;
     });
 
-    const initialScroll = [h.state.scrollX, h.state.scrollY];
+    const { scrollX, scrollY } = h.state;
     fireEvent.wheel(frameNameInput, { deltaX: 30, deltaY: 40 });
-    expect(h.state.scrollX).toBeLessThan(initialScroll[0]);
-    expect(h.state.scrollY).toBeLessThan(initialScroll[1]);
+    expect(h.state.scrollX).toBe(scrollX - 30);
+    expect(h.state.scrollY).toBe(scrollY - 40);
 
     const initialZoom = h.state.zoom.value;
     fireEvent.wheel(frameNameInput, { ctrlKey: true, deltaY: -100 });
-    expect(h.state.zoom.value).toBeGreaterThan(initialZoom);
+    expect(h.state.zoom.value).toBe(initialZoom + 0.1);
   });
 
   it("commits and closes frame-name editing when interaction is disabled", async () => {
