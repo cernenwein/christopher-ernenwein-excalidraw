@@ -208,13 +208,17 @@ const handleGroupEditingState = (
 
 export const actionDeleteSelected = register<{
   confirmed?: boolean;
+  selectedElementIds?: AppState["selectedElementIds"];
 } | null>({
   name: "deleteSelectedElements",
   label: "labels.delete",
   icon: TrashIcon,
   trackEvent: { category: "element", action: "delete" },
   perform: (elements, appState, formData, app) => {
-    if (appState.selectedLinearElement?.isEditing) {
+    if (
+      !formData?.selectedElementIds &&
+      appState.selectedLinearElement?.isEditing
+    ) {
       const { elementId, selectedPointsIndices } =
         appState.selectedLinearElement;
       const elementsMap = app.scene.getNonDeletedElementsMap();
@@ -284,12 +288,22 @@ export const actionDeleteSelected = register<{
       (selectedElements.length > 1 ||
         selectedElements.some((element) => isFrameLikeElement(element)))
     ) {
-      editorJotaiStore.set(activeConfirmDialogAtom, "deleteSelection");
+      editorJotaiStore.set(activeConfirmDialogAtom, {
+        name: "deleteSelection",
+        selectedElementIds: { ...appState.selectedElementIds },
+      });
       return false;
     }
 
+    const deletionAppState = formData?.selectedElementIds
+      ? {
+          ...appState,
+          selectedElementIds: formData.selectedElementIds,
+        }
+      : appState;
+
     let { elements: nextElements, appState: nextAppState } =
-      deleteSelectedElements(elements, appState, app);
+      deleteSelectedElements(elements, deletionAppState, app);
 
     fixBindingsAfterDeletion(
       nextElements,
@@ -312,7 +326,7 @@ export const actionDeleteSelected = register<{
       },
       captureUpdate: isSomeElementSelected(
         getNonDeletedElements(elements),
-        appState,
+        deletionAppState,
       )
         ? CaptureUpdateAction.IMMEDIATELY
         : CaptureUpdateAction.EVENTUALLY,

@@ -67,6 +67,27 @@ describe("confirming larger deletions", () => {
     expect(h.elements.every((element) => element.isDeleted)).toBe(true);
   });
 
+  it("deletes only the selection that opened the confirmation dialog", () => {
+    const rectangles = [
+      API.createElement({ type: "rectangle" }),
+      API.createElement({ type: "rectangle" }),
+      API.createElement({ type: "rectangle" }),
+    ];
+    API.setElements(rectangles);
+    API.setSelectedElements(rectangles.slice(0, 2));
+
+    act(() => {
+      h.app.actionManager.executeAction(deleteSelectedAction);
+    });
+
+    API.setSelectedElements([rectangles[2]]);
+    fireEvent.click(screen.getByText("Confirm"));
+
+    expect(h.elements[0].isDeleted).toBe(true);
+    expect(h.elements[1].isDeleted).toBe(true);
+    expect(h.elements[2].isDeleted).toBe(false);
+  });
+
   it("confirms deleting a frame", () => {
     const frame = API.createElement({ type: "frame" });
     API.setElements([frame]);

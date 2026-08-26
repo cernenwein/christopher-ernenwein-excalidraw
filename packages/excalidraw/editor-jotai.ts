@@ -18,5 +18,10 @@ export const EditorJotaiProvider: ReturnType<
 export const editorJotaiStore: ReturnType<typeof createStore> = createStore();
 
 export const activeConfirmDialogAtom = atom<
-  "clearCanvas" | "deleteSelection" | null
+  | "clearCanvas"
+  | {
+      name: "deleteSelection";
+      selectedElementIds: Record<string, true>;
+    }
+  | null
 >(null);

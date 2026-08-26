@@ -33,12 +33,13 @@ export const ActiveConfirmDialog = () => {
     );
   }
 
-  if (activeConfirmDialog === "deleteSelection") {
+  if (activeConfirmDialog.name === "deleteSelection") {
     return (
       <ConfirmDialog
         onConfirm={() => {
           actionManager.executeAction(actionDeleteSelected, "ui", {
             confirmed: true,
+            selectedElementIds: activeConfirmDialog.selectedElementIds,
           });
           setActiveConfirmDialog(null);
         }}
