@@ -12,6 +12,7 @@ import {
 } from "../appState";
 import { getLinkHandleFromCoords } from "../components/hyperlink/helpers";
 import { restoreAppState } from "../data/restore";
+import { getNormalizedZoom } from "../scene";
 
 import { API } from "./helpers/api";
 import { Pointer } from "./helpers/ui";
@@ -87,6 +88,17 @@ describe("laser tool interactions", () => {
     expect(trail.hasTrails).toBe(true);
     expect(trail.isAnimating).toBe(false);
 
+    const beforeZoomUpdate = firstPath.getAttribute("d");
+    const { scrollX, scrollY } = h.state;
+    act(() => {
+      h.app.setState({ zoom: { value: getNormalizedZoom(2) } });
+    });
+    expect([h.state.scrollX, h.state.scrollY]).toEqual([scrollX, scrollY]);
+    await waitFor(() =>
+      expect(firstPath.getAttribute("d")).not.toBe(beforeZoomUpdate),
+    );
+    expect(trail.isAnimating).toBe(false);
+
     fireEvent.click(
       GlobalTestState.renderResult.getByTestId("laser-clear-annotations"),
     );
@@ -151,7 +163,7 @@ describe("laser tool interactions", () => {
     expect(persistentButton).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("shows the mode control in the phone toolbar", async () => {
+  it("keeps the mode controls usable in a narrow phone toolbar", async () => {
     await render(<Excalidraw UIOptions={{ getFormFactor: () => "phone" }} />);
     fireEvent.resize(window);
     await waitFor(() => expect(h.app.editorInterface.formFactor).toBe("phone"));
@@ -159,9 +171,18 @@ describe("laser tool interactions", () => {
     act(() => {
       h.app.setActiveTool({ type: "laser" });
     });
+
+    const controls = GlobalTestState.renderResult.container.querySelector(
+      ".laser-pointer-options--mobile .Stack_horizontal",
+    );
+    expect(controls).toHaveStyle({
+      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+      gridAutoFlow: "row",
+      width: "100%",
+    });
     expect(
-      GlobalTestState.renderResult.getByTestId("laser-mode-persistent"),
-    ).not.toBe(null);
+      GlobalTestState.renderResult.getByTestId("laser-clear-annotations"),
+    ).toHaveStyle({ gridColumn: "1 / -1", width: "100%" });
   });
 
   it("opens links while using the laser tool", async () => {

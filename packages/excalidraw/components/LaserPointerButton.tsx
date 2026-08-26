@@ -51,12 +51,28 @@ export const LaserPointerOptions = ({
         "laser-pointer-options--mobile": isMobile,
       })}
     >
-      <Stack.Row gap={0.5} align="center">
-        <span>{t("laserPointer.mode")}</span>
+      <Stack.Row
+        gap={0.5}
+        align="center"
+        style={
+          isMobile
+            ? {
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                gridAutoFlow: "row",
+                gridAutoColumns: "auto",
+                width: "100%",
+              }
+            : undefined
+        }
+      >
+        <span style={isMobile ? { gridColumn: "1 / -1" } : undefined}>
+          {t("laserPointer.mode")}
+        </span>
         <Button
           data-testid="laser-mode-temporary"
           selected={!persistent}
           aria-pressed={!persistent}
+          style={isMobile ? { width: "100%" } : undefined}
           onSelect={() => app.setAppState({ laserPointerMode: "temporary" })}
         >
           {t("laserPointer.temporary")}
@@ -65,12 +81,14 @@ export const LaserPointerOptions = ({
           data-testid="laser-mode-persistent"
           selected={persistent}
           aria-pressed={persistent}
+          style={isMobile ? { width: "100%" } : undefined}
           onSelect={() => app.setAppState({ laserPointerMode: "persistent" })}
         >
           {t("laserPointer.persistent")}
         </Button>
         <Button
           data-testid="laser-clear-annotations"
+          style={isMobile ? { gridColumn: "1 / -1", width: "100%" } : undefined}
           onSelect={() => app.laserTrails.clearPersistentTrails()}
         >
           {t("laserPointer.clearAnnotations")}
