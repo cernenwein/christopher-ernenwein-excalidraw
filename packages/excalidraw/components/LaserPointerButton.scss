@@ -1,0 +1,22 @@
+.excalidraw {
+  .laser-pointer-options {
+    .excalidraw-button {
+      --button-width: auto;
+      --button-height: auto;
+      width: auto;
+      min-width: max-content;
+      height: auto;
+      padding: 0.375rem 0.625rem;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+  }
+
+  .laser-pointer-options--mobile {
+    width: 100%;
+
+    .excalidraw-button {
+      min-width: 0;
+    }
+  }
+}

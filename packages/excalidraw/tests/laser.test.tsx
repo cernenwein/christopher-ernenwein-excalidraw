@@ -163,6 +163,42 @@ describe("laser tool interactions", () => {
     expect(persistentButton).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("keeps desktop laser control hit targets from overlapping", async () => {
+    await render(<Excalidraw />);
+    act(() => {
+      h.app.setActiveTool({ type: "laser" });
+    });
+
+    const temporary = GlobalTestState.renderResult.getByTestId(
+      "laser-mode-temporary",
+    );
+    const persistent = GlobalTestState.renderResult.getByTestId(
+      "laser-mode-persistent",
+    );
+    const clear = GlobalTestState.renderResult.getByTestId(
+      "laser-clear-annotations",
+    );
+
+    for (const button of [temporary, persistent, clear]) {
+      expect(button).toHaveStyle({
+        width: "auto",
+        minWidth: "max-content",
+        overflow: "hidden",
+        whiteSpace: "nowrap",
+      });
+    }
+
+    expect(temporary.textContent).toBe("Temporary");
+    expect(persistent.textContent).toBe("Persistent");
+    expect(clear.textContent).toBe("Clear annotations");
+    expect(clear.compareDocumentPosition(persistent)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+    expect(persistent.compareDocumentPosition(temporary)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+  });
+
   it("keeps the mode controls usable in a narrow phone toolbar", async () => {
     await render(<Excalidraw UIOptions={{ getFormFactor: () => "phone" }} />);
     fireEvent.resize(window);
